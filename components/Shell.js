@@ -3,8 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Icon from "./icons";
 import LogoutButton from "./LogoutButton";
-
-const APP = process.env.NEXT_PUBLIC_APP_NAME || "Lead Desk";
+import Logo from "./Logo";
 
 export default function Shell({ user, children }) {
   const path = usePathname();
@@ -23,8 +22,7 @@ export default function Shell({ user, children }) {
       {/* Desktop sidebar */}
       <aside className="hidden md:flex fixed inset-y-0 left-0 w-60 flex-col border-r border-zinc-200 bg-white">
         <div className="h-16 flex items-center gap-2.5 px-5 border-b border-zinc-100">
-          <div className="size-8 rounded-lg bg-brand-600 text-white grid place-items-center font-bold text-sm">{APP[0]}</div>
-          <span className="font-semibold tracking-tight">{APP}</span>
+          <Logo size={32} />
         </div>
         <nav className="flex-1 p-3 space-y-0.5">
           {nav.map((n) => {
@@ -51,10 +49,7 @@ export default function Shell({ user, children }) {
 
       {/* Mobile top bar */}
       <header className="md:hidden sticky top-0 z-30 h-14 flex items-center justify-between px-4 bg-white/90 backdrop-blur border-b border-zinc-200">
-        <div className="flex items-center gap-2">
-          <div className="size-7 rounded-lg bg-brand-600 text-white grid place-items-center font-bold text-xs">{APP[0]}</div>
-          <span className="font-semibold tracking-tight">{APP}</span>
-        </div>
+        <Logo size={28} />
         <div className="flex items-center gap-1">
           <Avatar name={user.name} small />
           <LogoutButton className="btn-ghost px-2" label="" />

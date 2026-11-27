@@ -1,5 +1,6 @@
 import "./globals.css";
 import { TopLoader, Toaster } from "@/components/Feedback";
+import DevtoolsGuard from "@/components/DevtoolsGuard";
 
 export const metadata = {
   title: process.env.NEXT_PUBLIC_APP_NAME || "Lead Desk",
@@ -11,6 +12,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body className="min-h-dvh font-sans">
+        <DevtoolsGuard />
         <TopLoader />
         {children}
         <Toaster />

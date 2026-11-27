@@ -3,8 +3,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/client";
 import { BusyButton } from "./Feedback";
+import Logo from "./Logo";
 
-const APP = process.env.NEXT_PUBLIC_APP_NAME || "Lead Desk";
 
 export default function AuthForm({ mode }) {
   const signup = mode === "signup";
@@ -27,9 +27,8 @@ export default function AuthForm({ mode }) {
   return (
     <div className="min-h-dvh grid place-items-center px-4 py-10 bg-gradient-to-b from-brand-50 to-[#f7f7f8]">
       <div className="w-full max-w-sm">
-        <div className="mb-6 flex items-center gap-2.5 justify-center">
-          <div className="size-9 rounded-xl bg-brand-600 text-white grid place-items-center font-bold">{APP[0]}</div>
-          <span className="text-lg font-semibold tracking-tight">{APP}</span>
+        <div className="mb-6 flex justify-center">
+          <Logo size={40} textClass="text-xl font-semibold tracking-tight" />
         </div>
         <form onSubmit={submit} className="card p-6 space-y-4">
           <div>
