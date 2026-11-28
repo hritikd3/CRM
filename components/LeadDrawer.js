@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from "react";
 import Icon from "./icons";
 import StatusBadge from "./StatusBadge";
 import { BusyButton, Skeleton, Spinner } from "./Feedback";
+import WhatsAppPicker from "./WhatsAppPicker";
 import { api, toast, fmtDate, fmtFollowUp, fmtPhone, timeAgo, toLocalInput, phoneDigits } from "@/lib/client";
 import { STATUSES, SYSTEM_COLUMNS, SHEET_NOTE_COLUMNS, prettyLabel, prettyValue, parseLink, statusMeta } from "@/lib/constants";
 
@@ -26,6 +27,7 @@ export default function LeadDrawer({ leadId, user, team, onClose, onChanged }) {
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [reassigning, setReassigning] = useState(false);
+  const [waOpen, setWaOpen] = useState(false);
   const [tab, setTab] = useState("details");
   const admin = user.role === "admin";
 
@@ -38,7 +40,7 @@ export default function LeadDrawer({ leadId, user, team, onClose, onChanged }) {
     } catch (e) { setErr(e.message); }
   }, [leadId]);
 
-  useEffect(() => { setData(null); setErr(""); setNote(""); load(); }, [load]);
+  useEffect(() => { setData(null); setErr(""); setNote(""); setWaOpen(false); load(); }, [load]);
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -61,8 +63,8 @@ export default function LeadDrawer({ leadId, user, team, onClose, onChanged }) {
     setSaving(false);
   }
 
-  async function logCall(channel) {
-    api(`/api/leads/${leadId}/call`, { method: "POST", body: { channel }, silent: true }).then(() => { load(); onChanged?.(); }).catch(() => {});
+  async function logCall(channel, template) {
+    api(`/api/leads/${leadId}/call`, { method: "POST", body: { channel, template }, silent: true }).then(() => { load(); onChanged?.(); }).catch(() => {});
   }
 
   async function reassign(to) {
@@ -117,11 +119,15 @@ export default function LeadDrawer({ leadId, user, team, onClose, onChanged }) {
               {digits && (
                 <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
                   <a href={`tel:+${digits}`} onClick={() => logCall("phone")} className="btn-primary"><Icon name="phone" /> Call</a>
-                  <a href={`https://wa.me/${digits}`} target="_blank" rel="noreferrer" onClick={() => logCall("whatsapp")}
-                    className="btn bg-emerald-600 text-white hover:bg-emerald-700"><Icon name="chat" /> WhatsApp</a>
+                  <button onClick={() => setWaOpen((o) => !o)} aria-expanded={waOpen}
+                    className={`btn text-white ${waOpen ? "bg-emerald-700" : "bg-emerald-600 hover:bg-emerald-700"}`}><Icon name="chat" /> WhatsApp</button>
                   <button className="btn-outline px-3" title="Copy number"
                     onClick={() => { navigator.clipboard?.writeText(lead.phone); toast("Number copied"); }}><Icon name="copy" /></button>
                 </div>
+              )}
+              {digits && waOpen && (
+                <WhatsAppPicker lead={lead} user={user} onClose={() => setWaOpen(false)}
+                  onSent={(t) => { logCall("whatsapp", t); toast(t ? `WhatsApp opened with "${t}"` : "WhatsApp chat opened"); }} />
               )}
             </div>
           )}
@@ -275,7 +281,7 @@ function Timeline({ items, team }) {
             <span className="font-medium text-zinc-700">{a.user_name || "System"}</span> · {timeAgo(a.created_at)} · {fmtDate(a.created_at, true)}
           </div>
           <div className="mt-1 text-sm text-zinc-800 space-y-1">
-            {a.type === "call" && <div>{a.data?.channel === "whatsapp" ? "Opened WhatsApp chat" : "Called the lead"}</div>}
+            {a.type === "call" && <div>{a.data?.channel === "whatsapp" ? (a.data?.template ? <>Sent WhatsApp: <b className="font-medium">{a.data.template}</b></> : "Opened WhatsApp chat") : "Called the lead"}</div>}
             {a.type === "assign" && <div>Assigned {a.data?.from ? `from ${nameOf(a.data.from)} ` : ""}to <b>{nameOf(a.data?.to)}</b></div>}
             {a.type === "update" && (
               <>

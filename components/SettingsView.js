@@ -4,6 +4,7 @@ import Icon from "./icons";
 import { Avatar } from "./Shell";
 import { BusyButton, Skeleton, Spinner } from "./Feedback";
 import { api, toast, fmtDate, timeAgo } from "@/lib/client";
+import WhatsAppTemplates from "./WhatsAppTemplates";
 
 const MODES = [
   { key: "people", label: "Specific people", hint: "New leads go to the people you pick, one after another." },
@@ -11,7 +12,7 @@ const MODES = [
   { key: "manual", label: "I'll assign manually", hint: "New leads wait as unassigned until you assign them." },
 ];
 
-export default function SettingsView() {
+export default function SettingsView({ me }) {
   const [sheets, setSheets] = useState(null);
   const [team, setTeam] = useState([]);
   const [info, setInfo] = useState(null);
@@ -50,7 +51,7 @@ export default function SettingsView() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-          <p className="text-sm text-zinc-500 mt-0.5">Your Meta lead sheets, and who each sheet's leads go to</p>
+          <p className="text-sm text-zinc-500 mt-0.5">Your Meta lead sheets, who each sheet's leads go to, and WhatsApp messages</p>
         </div>
         <div className="flex gap-2">
           {sheets.length > 0 && (
@@ -93,6 +94,8 @@ export default function SettingsView() {
         (it ends with <code className="bg-zinc-100 px-1 rounded">#gid=…</code>). Leads are matched by their Meta lead id, so a lead is never
         duplicated, even if it appears in two sheets. Editing the sheet never overwrites statuses or remarks made in the CRM.
       </p>
+
+      <WhatsAppTemplates me={me} />
     </div>
   );
 }
