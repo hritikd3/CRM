@@ -3,6 +3,7 @@ import { requireUser, handler, HttpError } from "@/lib/auth";
 import { loadLeadFor } from "@/lib/leadAccess";
 import { assignLeads } from "@/lib/assign";
 import { STATUS_KEYS } from "@/lib/constants";
+import { scopeFor, canAssign } from "@/lib/scope";
 
 export const GET = handler(async (_req, ctx) => {
   const user = await requireUser();
@@ -26,12 +27,15 @@ export const PATCH = handler(async (req, ctx) => {
   const user = await requireUser();
   await ensureSchema();
   const { id } = await ctx.params;
-  const lead = await loadLeadFor(user, id);
+  const scope = await scopeFor(user);
+  const lead = await loadLeadFor(user, id, scope);
   const body = await req.json().catch(() => ({}));
 
   if ("assigned_to" in body) {
-    if (user.role !== "admin") throw new HttpError(403, "Only admins can reassign leads");
+    if (!canAssign(user)) throw new HttpError(403, "Only admins and managers can reassign leads");
     const to = body.assigned_to === null || body.assigned_to === "" ? null : Number(body.assigned_to);
+    if (!scope.all && (to === null || !scope.ids.includes(to)))
+      throw new HttpError(403, "You can only assign leads to yourself or your team");
     if (to === null) {
       if (lead.assigned_to !== null) {
         await sql`

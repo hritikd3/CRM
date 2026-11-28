@@ -8,6 +8,7 @@ import Logo from "./Logo";
 export default function Shell({ user, children }) {
   const path = usePathname();
   const admin = user.role === "admin";
+  const manager = user.role === "manager";
   const nav = admin
     ? [
         { href: "/dashboard", label: "Dashboard", icon: "chart" },
@@ -15,7 +16,13 @@ export default function Shell({ user, children }) {
         { href: "/team", label: "Team", icon: "users" },
         { href: "/settings", label: "Settings", icon: "cog" },
       ]
+    : manager
+    ? [
+        { href: "/dashboard", label: "My team", icon: "chart" },
+        { href: "/leads", label: "Leads", icon: "inbox" },
+      ]
     : [{ href: "/leads", label: "My leads", icon: "inbox" }];
+  const bottomNav = nav.length > 1;
 
   return (
     <div className="min-h-dvh md:pl-60">
@@ -56,11 +63,11 @@ export default function Shell({ user, children }) {
         </div>
       </header>
 
-      <main className={`mx-auto max-w-[1400px] px-4 md:px-8 py-5 md:py-8 ${admin ? "pb-24 md:pb-8" : ""}`}>{children}</main>
+      <main className={`mx-auto max-w-[1400px] px-4 md:px-8 py-5 md:py-8 ${bottomNav ? "pb-24 md:pb-8" : ""}`}>{children}</main>
 
       {/* Mobile bottom nav (admin has several sections) */}
-      {admin && (
-        <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-zinc-200 grid grid-cols-4 pb-[env(safe-area-inset-bottom)]">
+      {bottomNav && (
+        <nav className={`md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-zinc-200 grid ${nav.length === 4 ? "grid-cols-4" : "grid-cols-2"} pb-[env(safe-area-inset-bottom)]`}>
           {nav.map((n) => {
             const active = path.startsWith(n.href);
             return (

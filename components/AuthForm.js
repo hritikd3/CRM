@@ -18,7 +18,7 @@ export default function AuthForm({ mode }) {
     setErr(""); setBusy(true);
     try {
       const { user } = await api(`/api/auth/${signup ? "signup" : "login"}`, { method: "POST", body: form });
-      window.location.href = user.status !== "active" ? "/pending" : user.role === "admin" ? "/dashboard" : "/leads";
+      window.location.href = user.status !== "active" ? "/pending" : user.role === "admin" || user.role === "manager" ? "/dashboard" : "/leads";
     } catch (e) {
       setErr(e.message); setBusy(false);
     }

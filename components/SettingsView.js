@@ -7,6 +7,7 @@ import { api, toast, fmtDate, timeAgo } from "@/lib/client";
 import WhatsAppTemplates from "./WhatsAppTemplates";
 
 const MODES = [
+  { key: "manager", label: "A manager's team", hint: "New leads go to everyone who reports to that manager, one after another. Team changes on the Team page apply automatically." },
   { key: "people", label: "Specific people", hint: "New leads go to the people you pick, one after another." },
   { key: "team", label: "Whole sales team", hint: "New leads go to every active sales member in turn." },
   { key: "manual", label: "I'll assign manually", hint: "New leads wait as unassigned until you assign them." },
@@ -138,7 +139,7 @@ function AddSheet({ team, onCancel, onAdded }) {
         </div>
       </div>
       <WhoGets mode={form.assign_mode} assignees={form.assignees} team={team}
-        onMode={(m) => setForm({ ...form, assign_mode: m })} onAssignees={(a) => setForm({ ...form, assignees: a })} />
+        onMode={(m) => setForm({ ...form, assign_mode: m, assignees: [] })} onAssignees={(a) => setForm({ ...form, assignees: a })} />
       {err && <p className="text-sm text-rose-600 bg-rose-50 rounded-lg px-3 py-2">{err}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" className="btn-ghost" onClick={onCancel} disabled={busy}>Cancel</button>
@@ -235,7 +236,17 @@ function SheetCard({ sheet, team, onChanged }) {
         {!edit && (
           <div className="flex flex-wrap items-center gap-2 rounded-lg bg-zinc-50 px-3.5 py-2.5 text-sm">
             <span className="text-zinc-500">New leads go to</span>
-            {sheet.assign_mode === "people" ? (
+            {sheet.assign_mode === "manager" ? (() => {
+              const mid = (sheet.assignees || [])[0];
+              const m = team.find((t) => t.id === mid);
+              const members = team.filter((t) => t.manager_id === mid);
+              return m ? (
+                <>
+                  <b className="font-medium">{m.name}'s team</b>
+                  <span className="text-zinc-500">({members.length ? members.map((x) => x.name).join(", ") : `nobody reports to ${m.name} yet, so leads go to ${m.name}`})</span>
+                </>
+              ) : <span className="text-amber-700 font-medium">no manager picked</span>;
+            })() : sheet.assign_mode === "people" ? (
               targets.length ? targets.map((n) => (
                 <span key={n} className="inline-flex items-center gap-1.5 rounded-full bg-white ring-1 ring-zinc-200 pl-0.5 pr-2.5 py-0.5 text-xs font-medium">
                   <Avatar name={n} small /> {n}
@@ -257,7 +268,7 @@ function SheetCard({ sheet, team, onChanged }) {
                 <input className="input" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} /></div>
             </div>
             <WhoGets mode={form.assign_mode} assignees={form.assignees} team={team}
-              onMode={(m) => setForm({ ...form, assign_mode: m })} onAssignees={(a) => setForm({ ...form, assignees: a })} />
+              onMode={(m) => setForm({ ...form, assign_mode: m, assignees: m === sheet.assign_mode ? pick(sheet).assignees : [] })} onAssignees={(a) => setForm({ ...form, assignees: a })} />
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <button className="btn-ghost text-rose-600 py-1.5" disabled={!!busy} onClick={remove}>
                 {busy === "remove" ? <><Spinner /> Removing…</> : "Remove sheet"}
@@ -301,6 +312,27 @@ function WhoGets({ mode, assignees, team, onMode, onAssignees }) {
         ))}
       </div>
       <p className="text-xs text-zinc-500">{hint}</p>
+      {mode === "manager" && (() => {
+        const managers = team.filter((t) => t.role === "manager");
+        const mid = assignees[0];
+        const members = team.filter((t) => t.manager_id === mid);
+        return managers.length === 0 ? (
+          <p className="text-sm text-amber-700">No managers yet. On the Team page, set someone's role to <b>Manager</b> and choose who reports to them.</p>
+        ) : (
+          <div className="space-y-2">
+            <select className="input w-auto" value={mid || ""} onChange={(e) => onAssignees(e.target.value ? [Number(e.target.value)] : [])}>
+              <option value="">Choose a manager…</option>
+              {managers.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </select>
+            {mid && (
+              <p className="text-xs text-zinc-500">
+                {members.length ? <>Leads will rotate between <b>{members.map((x) => x.name).join(", ")}</b>.</>
+                  : <>Nobody reports to this manager yet, so leads will go to the manager until you add their team.</>}
+              </p>
+            )}
+          </div>
+        );
+      })()}
       {mode === "people" && (
         team.length === 0 ? <p className="text-sm text-amber-700">No active team members yet. Approve sign-ups in Team first.</p> : (
           <div className="flex flex-wrap gap-2">

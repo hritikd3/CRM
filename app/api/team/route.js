@@ -5,6 +5,6 @@ import { requireUser, handler } from "@/lib/auth";
 export const GET = handler(async () => {
   await requireUser();
   await ensureSchema();
-  const team = await sql`select id, name, role from users where status = 'active' order by name`;
+  const team = await sql`select id, name, role, manager_id from users where status = 'active' order by name`;
   return Response.json({ team });
 });

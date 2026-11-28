@@ -9,7 +9,8 @@ import { Skeleton, Spinner } from "./Feedback";
 
 const RANGES = [["today", "Today"], ["7d", "7 days"], ["30d", "30 days"], ["all", "All time"]];
 
-export default function Dashboard() {
+export default function Dashboard({ me }) {
+  const isAdmin = me?.role === "admin";
   const [range, setRange] = useState("today");
   const [d, setD] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -41,8 +42,8 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2">Dashboard {loading && d && <Spinner className="size-4 text-zinc-400" />}</h1>
-          <p className="text-sm text-zinc-500 mt-0.5">How leads are moving through your team</p>
+          <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2">{isAdmin ? "Dashboard" : "My team"} {loading && d && <Spinner className="size-4 text-zinc-400" />}</h1>
+          <p className="text-sm text-zinc-500 mt-0.5">{isAdmin ? "How leads are moving through your team" : "Your leads and your team's, and how they're moving"}</p>
         </div>
         <div className="inline-flex rounded-lg bg-zinc-200/60 p-0.5">
           {RANGES.map(([k, l]) => (
@@ -53,13 +54,15 @@ export default function Dashboard() {
       </div>
 
       {/* KPIs */}
-      <div className={`grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 transition-opacity ${loading && d ? "opacity-60" : ""}`}>
+      <div className={`grid grid-cols-2 md:grid-cols-3 ${isAdmin ? "xl:grid-cols-6" : "xl:grid-cols-5"} gap-3 transition-opacity ${loading && d ? "opacity-60" : ""}`}>
         <Kpi label="Total leads" value={o?.total} href="/leads" />
         <Kpi label={`New (${rangeLabel})`} value={o?.new_in_range} href="/leads?view=new_today" accent="text-brand-600" />
-        <Kpi label="Unassigned" value={o?.unassigned} href="/leads?assignee=unassigned" accent={o?.unassigned ? "text-amber-600" : ""}
+        {isAdmin && (
+          <Kpi label="Unassigned" value={o?.unassigned} href="/leads?assignee=unassigned" accent={o?.unassigned ? "text-amber-600" : ""}
           action={o?.unassigned ? (busy
             ? <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-600"><Spinner className="size-3.5" /> Distributing…</span>
             : <button onClick={distribute} className="text-xs font-medium text-brand-600 hover:underline">Distribute →</button>) : null} />
+        )}
         <Kpi label="Not called yet" value={o?.untouched} href="/leads?view=untouched" />
         <Kpi label="Overdue follow-ups" value={o?.overdue} href="/leads?view=overdue" accent={o?.overdue ? "text-rose-600" : ""} />
         <Kpi label="Converted" value={o?.converted} href="/leads?status=converted" accent="text-emerald-600" />
@@ -72,7 +75,7 @@ export default function Dashboard() {
             <h2 className="font-semibold">Team performance</h2>
             <p className="text-xs text-zinc-500">Allocated and status are current totals · calls and remarks are for {rangeLabel}</p>
           </div>
-          <Link href="/team" className="text-sm text-brand-600 font-medium hover:underline">Manage team</Link>
+          {isAdmin && <Link href="/team" className="text-sm text-brand-600 font-medium hover:underline">Manage team</Link>}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm whitespace-nowrap">
@@ -88,7 +91,7 @@ export default function Dashboard() {
               {!d ? Array.from({ length: 3 }).map((_, i) => (
                   <tr key={i}><td colSpan={12} className="px-5 py-3.5"><div className="flex items-center gap-3"><Skeleton className="size-7 rounded-full" /><Skeleton className="h-3.5 w-32" /><Skeleton className="h-3.5 flex-1" /></div></td></tr>
                 ))
-                : d.reps.length === 0 ? <tr><td colSpan={12} className="px-5 py-8 text-center text-zinc-500">No active sales members yet. Approve sign-ups in <Link href="/team" className="text-brand-600">Team</Link>.</td></tr>
+                : d.reps.length === 0 ? <tr><td colSpan={12} className="px-5 py-8 text-center text-zinc-500">{isAdmin ? <>No active sales members yet. Approve sign-ups in <Link href="/team" className="text-brand-600">Team</Link>.</> : "Nobody reports to you yet. Ask your admin to add your team members."}</td></tr>
                 : d.reps.map((r) => (
                   <tr key={r.id} className="hover:bg-zinc-50/60">
                     <td className="px-5 py-3">

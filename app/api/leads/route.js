@@ -2,6 +2,7 @@ import { sql, ensureSchema } from "@/lib/db";
 import { requireUser, handler } from "@/lib/auth";
 import { STATUS_KEYS } from "@/lib/constants";
 import { TZ } from "@/lib/tz";
+import { scopeFor } from "@/lib/scope";
 
 const CLOSED = ["converted", "not_interested", "junk"];
 const PAGE_SIZE = 50;
@@ -23,8 +24,11 @@ export const GET = handler(async (req) => {
   const page = Math.max(1, parseInt(p.get("page") || "1", 10));
 
   const base = [];
-  if (user.role !== "admin") base.push(sql`l.assigned_to = ${user.id}`);
-  else if (assignee === "unassigned") base.push(sql`l.assigned_to is null`);
+  const scope = await scopeFor(user);
+  if (!scope.all) {
+    const one = /^\d+$/.test(assignee) && scope.ids.includes(Number(assignee)) ? Number(assignee) : null;
+    base.push(one ? sql`l.assigned_to = ${one}` : sql`l.assigned_to in ${sql(scope.ids)}`);
+  } else if (assignee === "unassigned") base.push(sql`l.assigned_to is null`);
   else if (assignee && /^\d+$/.test(assignee)) base.push(sql`l.assigned_to = ${Number(assignee)}`);
 
   if (q) {

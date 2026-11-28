@@ -29,6 +29,7 @@ export default function TeamView({ me }) {
   }
 
   const pending = users?.filter((u) => u.status === "pending") || [];
+  const managers = users?.filter((u) => u.role === "manager" && u.status === "active") || [];
   const signupUrl = typeof window !== "undefined" ? `${window.location.origin}/signup` : "/signup";
 
   return (
@@ -71,6 +72,7 @@ export default function TeamView({ me }) {
               <tr className="text-left">
                 <th className="px-5 py-2.5 font-medium">Member</th>
                 <th className="px-4 py-2.5 font-medium">Role</th>
+                <th className="px-4 py-2.5 font-medium">Reports to</th>
                 <th className="px-4 py-2.5 font-medium">Status</th>
                 <th className="px-4 py-2.5 font-medium text-right">Leads</th>
                 <th className="px-4 py-2.5 font-medium">Joined</th>
@@ -79,7 +81,7 @@ export default function TeamView({ me }) {
             </thead>
             <tbody className="divide-y divide-zinc-100">
               {!users ? Array.from({ length: 3 }).map((_, i) => (
-                <tr key={i}><td colSpan={6} className="px-5 py-3.5"><div className="flex items-center gap-3"><Skeleton className="size-8 rounded-full" /><div className="space-y-1.5"><Skeleton className="h-3.5 w-32" /><Skeleton className="h-3 w-44" /></div></div></td></tr>
+                <tr key={i}><td colSpan={7} className="px-5 py-3.5"><div className="flex items-center gap-3"><Skeleton className="size-8 rounded-full" /><div className="space-y-1.5"><Skeleton className="h-3.5 w-32" /><Skeleton className="h-3 w-44" /></div></div></td></tr>
               )) : users.map((u) => (
                 <tr key={u.id} className={busyId === u.id ? "opacity-60" : ""}>
                   <td className="px-5 py-3">
@@ -93,9 +95,29 @@ export default function TeamView({ me }) {
                   </td>
                   <td className="px-4 py-3">
                     <select className="input w-auto py-1 text-xs" value={u.role} disabled={u.id === me.id || busyId === u.id}
-                      onChange={(e) => update(u, { role: e.target.value }, e.target.value === "admin" ? `Make ${u.name} an admin? Admins see every lead and can manage the team.` : null)}>
-                      <option value="sales">Sales</option><option value="admin">Admin</option>
+                      onChange={(e) => {
+                        const r = e.target.value;
+                        const msg = r === "admin" ? `Make ${u.name} an admin? Admins see every lead and can manage the team.`
+                          : r === "manager" ? `Make ${u.name} a manager? Then set "Reports to: ${u.name}" for the people in their team. They'll see and assign their team's leads.`
+                          : u.role === "manager" && u.team_size ? `${u.name} manages ${u.team_size} people. Making them Sales removes that team link.` : null;
+                        update(u, { role: r }, msg, `${u.name} is now ${r === "sales" ? "in Sales" : `a${r === "admin" ? "n" : ""} ${r}`}`);
+                      }}>
+                      <option value="sales">Sales</option><option value="manager">Manager</option><option value="admin">Admin</option>
                     </select>
+                    {u.role === "manager" && <div className="text-[11px] text-zinc-500 mt-1">{u.team_size} in team</div>}
+                  </td>
+                  <td className="px-4 py-3">
+                    {u.role === "sales" ? (
+                      <select className="input w-auto py-1 text-xs" value={u.manager_id || ""} disabled={busyId === u.id}
+                        onChange={(e) => {
+                          const mid = e.target.value ? Number(e.target.value) : null;
+                          const mName = users.find((x) => x.id === mid)?.name;
+                          update(u, { manager_id: mid }, null, mid ? `${u.name} now reports to ${mName}` : `${u.name} no longer reports to a manager`);
+                        }}>
+                        <option value="">{managers.length ? "Nobody (you)" : "No managers yet"}</option>
+                        {managers.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                      </select>
+                    ) : <span className="text-zinc-300">—</span>}
                   </td>
                   <td className="px-4 py-3"><span className={`chip capitalize ${STATUS_STYLE[u.status]}`}>{u.status}</span></td>
                   <td className="px-4 py-3 text-right tabular-nums">

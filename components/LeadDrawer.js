@@ -30,6 +30,8 @@ export default function LeadDrawer({ leadId, user, team, onClose, onChanged }) {
   const [waOpen, setWaOpen] = useState(false);
   const [tab, setTab] = useState("details");
   const admin = user.role === "admin";
+  const canReassign = admin || user.role === "manager";
+  const assignable = admin ? team : team.filter((t) => t.id === user.id || t.manager_id === user.id);
 
   const load = useCallback(async () => {
     try {
@@ -131,12 +133,12 @@ export default function LeadDrawer({ leadId, user, team, onClose, onChanged }) {
               )}
             </div>
           )}
-          {lead && admin && (
+          {lead && canReassign && (
             <div className="mt-3 flex items-center gap-2 text-sm">
               <span className="text-zinc-500">Assigned to</span>
               <select className="input w-auto py-1" value={lead.assigned_to || ""} disabled={reassigning} onChange={(e) => reassign(e.target.value)}>
-                <option value="">Unassigned</option>
-                {team.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                {admin && <option value="">Unassigned</option>}
+                {assignable.map((t) => <option key={t.id} value={t.id}>{t.id === user.id ? `${t.name} (me)` : t.name}</option>)}
               </select>
               {reassigning && <Spinner className="size-4 text-brand-600" />}
             </div>

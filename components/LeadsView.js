@@ -17,7 +17,9 @@ const VIEWS = [
 ];
 
 export default function LeadsView({ user }) {
-  const admin = user.role === "admin";
+  const isAdmin = user.role === "admin";
+  const manager = user.role === "manager";
+  const admin = isAdmin || manager; // can see team columns and hand out leads
   const sp = useSearchParams();
   const params = {
     q: sp.get("q") || "",
@@ -33,6 +35,9 @@ export default function LeadsView({ user }) {
   const [loading, setLoading] = useState(true);
   const [team, setTeam] = useState([]);
   const [sheets, setSheets] = useState([]);
+  // People this user may hand leads to: admins → everyone; managers → themselves + their team
+  const assignable = isAdmin ? team : team.filter((t) => t.id === user.id || t.manager_id === user.id);
+  const myTeam = team.filter((t) => t.manager_id === user.id);
   const [search, setSearch] = useState(params.q);
   const [selected, setSelected] = useState([]);
   const [assignTo, setAssignTo] = useState("");
@@ -106,10 +111,10 @@ export default function LeadsView({ user }) {
     setAssigning(true);
     try {
       const body = assignTo === "even"
-        ? { leadIds: selected, userIds: team.filter((t) => t.role === "sales").map((t) => t.id) }
+        ? { leadIds: selected, userIds: (isAdmin ? team.filter((t) => t.role === "sales") : myTeam).map((t) => t.id) }
         : { leadIds: selected, userId: Number(assignTo) };
       const r = await api("/api/leads/assign", { method: "POST", body });
-      const who = assignTo === "even" ? "the sales team" : team.find((t) => String(t.id) === String(assignTo))?.name;
+      const who = assignTo === "even" ? (isAdmin ? "the sales team" : "your team") : team.find((t) => String(t.id) === String(assignTo))?.name;
       toast(`${selected.length} lead${selected.length === 1 ? "" : "s"} assigned to ${who}`);
       setSelected([]); setAssignTo("");
       await load(true);
@@ -128,13 +133,13 @@ export default function LeadsView({ user }) {
       {/* Title row */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{admin ? "All leads" : "My leads"}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{isAdmin ? "All leads" : manager ? "My team's leads" : "My leads"}</h1>
           <p className="text-sm text-zinc-500 mt-0.5 flex items-center gap-1.5">
             <span className={`size-1.5 rounded-full ${sync?.ok === false ? "bg-rose-500" : "bg-emerald-500"}`} />
             {sync?.ok === false ? `Sync problem: ${sync.error}` : sync?.at ? `Live from ${sheets.length > 1 ? `${sheets.length} Google Sheets` : "Google Sheet"} · synced ${timeAgo(sync.at)}` : "Connecting to Google Sheets…"}
           </p>
         </div>
-        {admin && (
+        {isAdmin && (
           <BusyButton className="btn-outline" onClick={syncNow} busy={syncing} busyLabel="Syncing sheet…">
             <Icon name="refresh" className="size-4" /> Sync now
           </BusyButton>
@@ -166,9 +171,9 @@ export default function LeadsView({ user }) {
           )}
           {admin && (
             <select className="input sm:w-52" value={params.assignee} onChange={(e) => setParam({ assignee: e.target.value })}>
-              <option value="">Everyone</option>
-              <option value="unassigned">Unassigned</option>
-              {team.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              <option value="">{isAdmin ? "Everyone" : "My whole team"}</option>
+              {isAdmin && <option value="unassigned">Unassigned</option>}
+              {assignable.map((t) => <option key={t.id} value={t.id}>{t.id === user.id ? `${t.name} (me)` : t.name}</option>)}
             </select>
           )}
         </div>
@@ -186,8 +191,8 @@ export default function LeadsView({ user }) {
           <span className="text-sm font-medium text-brand-700">{selected.length} selected</span>
           <select className="input w-auto py-1.5" value={assignTo} disabled={assigning} onChange={(e) => setAssignTo(e.target.value)}>
             <option value="">Assign to…</option>
-            <option value="even">Split evenly across sales team</option>
-            {team.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            {(isAdmin || myTeam.length > 1) && <option value="even">{isAdmin ? "Split evenly across sales team" : `Split evenly across my team (${myTeam.length})`}</option>}
+            {assignable.map((t) => <option key={t.id} value={t.id}>{t.id === user.id ? `${t.name} (me)` : t.name}</option>)}
           </select>
           <BusyButton className="btn-primary py-1.5" disabled={!assignTo} busy={assigning} busyLabel={`Assigning ${selected.length}…`} onClick={bulkAssign}>Assign</BusyButton>
           <button className="btn-ghost py-1.5 ml-auto" disabled={assigning} onClick={() => setSelected([])}>Clear</button>
@@ -207,7 +212,7 @@ export default function LeadsView({ user }) {
           <div className="p-12 text-center">
             <div className="mx-auto size-11 rounded-full bg-zinc-100 grid place-items-center text-zinc-400 mb-3"><Icon name="inbox" className="size-5" /></div>
             <p className="font-medium">No leads here</p>
-            <p className="text-sm text-zinc-500 mt-1">{admin ? "Try another filter, or sync the sheet." : "New leads will show up here once they're assigned to you."}</p>
+            <p className="text-sm text-zinc-500 mt-1">{isAdmin ? "Try another filter, or sync the sheet." : manager ? "Leads assigned to you or your team will show up here." : "New leads will show up here once they're assigned to you."}</p>
           </div>
         ) : (
           <>

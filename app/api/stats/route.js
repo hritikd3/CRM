@@ -1,5 +1,6 @@
 import { sql, ensureSchema } from "@/lib/db";
-import { requireUser, handler } from "@/lib/auth";
+import { requireUser, handler, HttpError } from "@/lib/auth";
+import { scopeFor, canAssign } from "@/lib/scope";
 import { TZ } from "@/lib/tz";
 
 function rangeStart(range) {
@@ -10,7 +11,10 @@ function rangeStart(range) {
 }
 
 export const GET = handler(async (req) => {
-  await requireUser({ admin: true });
+  const user = await requireUser();
+  if (!canAssign(user)) throw new HttpError(403, "Admins and managers only");
+  const scope = await scopeFor(user);
+  const mine = scope.all ? sql`true` : sql`l.assigned_to in ${sql(scope.ids)}`;
   await ensureSchema();
   const range = new URL(req.url).searchParams.get("range") || "today";
   const since = rangeStart(range);
@@ -23,7 +27,7 @@ export const GET = handler(async (req) => {
       count(*) filter (where status = 'new' and last_activity_at is null)::int as untouched,
       count(*) filter (where status = 'converted')::int as converted,
       count(*) filter (where follow_up_at < now() and status not in ('converted','not_interested','junk'))::int as overdue
-    from leads`,
+    from leads l where ${mine}`,
 
   sql`
     select u.id, u.name, u.email, u.role, u.status,
@@ -49,7 +53,9 @@ export const GET = handler(async (req) => {
              max(created_at) filter (where type in ('call','update')) as last_at
       from activities where user_id = u.id
     ) a on true
-    where u.status = 'active' and (u.role = 'sales' or exists (select 1 from leads x where x.assigned_to = u.id))
+    where u.status = 'active' and ${scope.all
+      ? sql`(u.role = 'sales' or exists (select 1 from leads x where x.assigned_to = u.id))`
+      : sql`u.id in ${sql(scope.ids)}`}
     group by u.id, a.calls, a.updates, a.remarks, a.last_at
     order by allocated desc, u.name`,
 
@@ -58,14 +64,14 @@ export const GET = handler(async (req) => {
       count(*) filter (where lead_created_at >= ${since})::int as in_range,
       count(*) filter (where status = 'converted')::int as converted,
       count(*) filter (where status in ('interested','follow_up'))::int as warm
-    from leads group by 1 order by total desc limit 12`,
+    from leads l where ${mine} group by 1 order by total desc limit 12`,
 
   sql`
     select a.id, a.type, a.note, a.data, a.created_at, u.name as user_name, l.id as lead_id, l.full_name as lead_name
     from activities a join leads l on l.id = a.lead_id left join users u on u.id = a.user_id
-    where a.type in ('update','call') order by a.created_at desc limit 40`,
+    where a.type in ('update','call') and ${mine} order by a.created_at desc limit 40`,
 
-  sql`
+  !scope.all ? Promise.resolve([]) : sql`
     select s.id, s.name, s.active, s.assign_mode, s.last_sync,
       count(l.id)::int as total,
       count(l.id) filter (where l.lead_created_at >= ${since})::int as in_range,

@@ -15,7 +15,7 @@ export const PATCH = handler(async (req, ctx) => {
   if (!current) throw new HttpError(404, "Sheet not found");
 
   const body = await req.json().catch(() => ({}));
-  const input = readSheetInput({ ...body, ...(body.assign_mode === "people" && body.assignees === undefined ? { assignees: current.assignees } : {}) }, { partial: true });
+  const input = readSheetInput({ ...body, ...((body.assign_mode === "people" || body.assign_mode === "manager") && body.assignees === undefined ? { assignees: current.assignees } : {}) }, { partial: true });
   if (input.url && input.url !== current.url) {
     const dupe = await sql`select name from sheets where url = ${input.url} and id <> ${sheetId}`;
     if (dupe.length) throw new HttpError(409, `This sheet is already added as "${dupe[0].name}"`);
