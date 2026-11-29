@@ -32,7 +32,7 @@ export default function SettingsView({ me }) {
     setSyncing(true);
     try {
       const r = await api("/api/sync", { method: "POST", body: { force: true } });
-      if (r.ok) toast(r.added ? `Synced: ${r.added} new lead${r.added === 1 ? "" : "s"}${r.assigned ? `, ${r.assigned} assigned` : ""}` : "All sheets synced, no new leads");
+      if (r.ok) toast(r.added || r.moved ? `Synced: ${r.added} new lead${r.added === 1 ? "" : "s"}${r.moved ? `, ${r.moved} moved between sheets` : ""}${r.assigned ? `, ${r.assigned} assigned` : ""}` : "All sheets synced, no new leads");
       else toast(r.error, "error");
       await load();
     } catch (e) { toast(e.message, "error"); }

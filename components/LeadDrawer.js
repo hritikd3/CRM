@@ -278,12 +278,13 @@ function Timeline({ items, team }) {
     <ol className="relative border-l border-zinc-200 ml-2 space-y-5">
       {items.map((a) => (
         <li key={a.id} className="ml-5">
-          <span className={`absolute -left-[5px] mt-1.5 size-2.5 rounded-full ring-4 ring-[#fafafa] ${a.type === "call" ? "bg-emerald-500" : a.type === "assign" ? "bg-zinc-400" : "bg-brand-500"}`} />
+          <span className={`absolute -left-[5px] mt-1.5 size-2.5 rounded-full ring-4 ring-[#fafafa] ${a.type === "call" ? "bg-emerald-500" : a.type === "assign" || a.type === "moved" ? "bg-zinc-400" : "bg-brand-500"}`} />
           <div className="text-xs text-zinc-500">
             <span className="font-medium text-zinc-700">{a.user_name || "System"}</span> · {timeAgo(a.created_at)} · {fmtDate(a.created_at, true)}
           </div>
           <div className="mt-1 text-sm text-zinc-800 space-y-1">
             {a.type === "call" && <div>{a.data?.channel === "whatsapp" ? (a.data?.template ? <>Sent WhatsApp: <b className="font-medium">{a.data.template}</b></> : "Opened WhatsApp chat") : "Called the lead"}</div>}
+            {a.type === "moved" && <div>Moved from sheet <b>{a.data?.from || "?"}</b> to <b>{a.data?.to || "?"}</b></div>}
             {a.type === "assign" && <div>Assigned {a.data?.from ? `from ${nameOf(a.data.from)} ` : ""}to <b>{nameOf(a.data?.to)}</b></div>}
             {a.type === "update" && (
               <>

@@ -83,9 +83,9 @@ export default function LeadsView({ user }) {
         const r = await api("/api/sync", { method: "POST", body: {}, silent: true });
         if (stop) return;
         setSync(r);
-        if (!r.skipped && r.added > 0) {
+        if (!r.skipped && (r.added > 0 || r.moved > 0)) {
           loadRef.current(true);
-          toast(`${r.added} new lead${r.added === 1 ? "" : "s"} from the sheet`, "info");
+          toast(r.added ? `${r.added} new lead${r.added === 1 ? "" : "s"} from the sheet` : `${r.moved} lead${r.moved === 1 ? "" : "s"} moved between sheets`, "info");
         }
       } catch {}
     };
@@ -99,7 +99,7 @@ export default function LeadsView({ user }) {
     try {
       const r = await api("/api/sync", { method: "POST", body: { force: true } });
       setSync(r);
-      if (r.ok) toast(r.added ? `Synced: ${r.added} new lead${r.added === 1 ? "" : "s"}${r.assigned ? `, ${r.assigned} auto-assigned` : ""}` : "Sheet synced, no new leads");
+      if (r.ok) toast(r.added || r.moved ? `Synced: ${r.added} new lead${r.added === 1 ? "" : "s"}${r.moved ? `, ${r.moved} moved between sheets` : ""}${r.assigned ? `, ${r.assigned} assigned` : ""}` : "Sheet synced, no new leads");
       else toast(r.error, "error");
       await load(true);
     } catch (e) { toast(e.message, "error"); }
@@ -275,8 +275,9 @@ export default function LeadsView({ user }) {
                       <span className="font-medium truncate">{l.full_name || "Unnamed"}</span>
                       <StatusBadge status={l.status} />
                     </div>
-                    <div className="mt-1 flex items-center gap-2 text-xs text-zinc-500">
-                      <span className="tabular-nums">{fmtPhone(l.phone)}</span><PlatformTag p={l.platform} /><span>{timeAgo(l.lead_created_at)}</span>
+                    <div className="mt-1 text-xs text-zinc-500 tabular-nums whitespace-nowrap">{fmtPhone(l.phone)}</div>
+                    <div className="mt-1 flex items-center gap-1.5 text-xs text-zinc-500 min-w-0">
+                      <PlatformTag p={l.platform} /><span className="whitespace-nowrap">{timeAgo(l.lead_created_at)}</span>
                       {sheets.length > 1 && l.sheet_name && <span className="truncate">· {l.sheet_name}</span>}
                     </div>
                     {(l.follow_up_at || l.last_note || (admin && l.assigned_name !== undefined)) && (
