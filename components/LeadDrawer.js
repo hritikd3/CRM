@@ -4,6 +4,7 @@ import Icon from "./icons";
 import StatusBadge from "./StatusBadge";
 import { BusyButton, Skeleton, Spinner } from "./Feedback";
 import WhatsAppPicker from "./WhatsAppPicker";
+import { markCallStart } from "./ActivityTracker";
 import { api, toast, fmtDate, fmtFollowUp, fmtPhone, timeAgo, toLocalInput, phoneDigits } from "@/lib/client";
 import { STATUSES, SYSTEM_COLUMNS, SHEET_NOTE_COLUMNS, prettyLabel, prettyValue, parseLink, statusMeta } from "@/lib/constants";
 
@@ -66,6 +67,7 @@ export default function LeadDrawer({ leadId, user, team, onClose, onChanged }) {
   }
 
   async function logCall(channel, template) {
+    markCallStart();
     api(`/api/leads/${leadId}/call`, { method: "POST", body: { channel, template }, silent: true }).then(() => { load(); onChanged?.(); }).catch(() => {});
   }
 

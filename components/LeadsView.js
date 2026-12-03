@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import Icon from "./icons";
 import StatusBadge from "./StatusBadge";
 import LeadDrawer, { PlatformTag } from "./LeadDrawer";
+import { markCallStart } from "./ActivityTracker";
 import { api, toast, fmtFollowUp, fmtPhone, timeAgo, phoneDigits } from "@/lib/client";
 import { BusyButton, Skeleton, Spinner } from "./Feedback";
 import { STATUSES } from "@/lib/constants";
@@ -126,7 +127,7 @@ export default function LeadsView({ user }) {
   const counts = data?.counts || {};
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   const allChecked = leads.length > 0 && leads.every((l) => selected.includes(l.id));
-  const quickCall = (l) => api(`/api/leads/${l.id}/call`, { method: "POST", body: { channel: "phone" }, silent: true }).then(() => load(true)).catch(() => {});
+  const quickCall = (l) => (markCallStart(), api(`/api/leads/${l.id}/call`, { method: "POST", body: { channel: "phone" }, silent: true }).then(() => load(true)).catch(() => {}));
 
   return (
     <div className="space-y-4">

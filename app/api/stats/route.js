@@ -43,7 +43,8 @@ export const GET = handler(async (req) => {
       count(l.id) filter (where l.status = 'junk')::int as junk,
       count(l.id) filter (where l.follow_up_at < now() and l.status not in ('converted','not_interested','junk'))::int as overdue,
       coalesce(a.calls, 0)::int as calls, coalesce(a.updates, 0)::int as updates,
-      coalesce(a.remarks, 0)::int as remarks, a.last_at
+      coalesce(a.remarks, 0)::int as remarks, a.last_at,
+      coalesce(t.minutes, 0)::int as minutes
     from users u
     left join leads l on l.assigned_to = u.id
     left join lateral (
@@ -53,10 +54,14 @@ export const GET = handler(async (req) => {
              max(created_at) filter (where type in ('call','update')) as last_at
       from activities where user_id = u.id
     ) a on true
+    left join lateral (
+      select sum(active_minutes + call_minutes) as minutes from user_days
+      where user_id = u.id and day >= (${since} at time zone ${TZ})::date
+    ) t on true
     where u.status = 'active' and ${scope.all
       ? sql`(u.role = 'sales' or exists (select 1 from leads x where x.assigned_to = u.id))`
       : sql`u.id in ${sql(scope.ids)}`}
-    group by u.id, a.calls, a.updates, a.remarks, a.last_at
+    group by u.id, a.calls, a.updates, a.remarks, a.last_at, t.minutes
     order by allocated desc, u.name`,
 
   sql`

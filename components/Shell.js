@@ -5,6 +5,7 @@ import Icon from "./icons";
 import LogoutButton from "./LogoutButton";
 import Logo from "./Logo";
 import { LeadAlertsProvider, LeadAlertsBanner, LeadAlertsControl } from "./LeadAlerts";
+import { ActivityTracker, TodayTimer } from "./ActivityTracker";
 
 export default function Shell({ user, children }) {
   const path = usePathname();
@@ -14,6 +15,7 @@ export default function Shell({ user, children }) {
     ? [
         { href: "/dashboard", label: "Dashboard", icon: "chart" },
         { href: "/leads", label: "Leads", icon: "inbox" },
+        { href: "/time", label: "Time", icon: "clock" },
         { href: "/team", label: "Team", icon: "users" },
         { href: "/settings", label: "Settings", icon: "cog" },
       ]
@@ -21,12 +23,14 @@ export default function Shell({ user, children }) {
     ? [
         { href: "/dashboard", label: "My team", icon: "chart" },
         { href: "/leads", label: "Leads", icon: "inbox" },
+        { href: "/time", label: "Time", icon: "clock" },
       ]
     : [{ href: "/leads", label: "My leads", icon: "inbox" }];
   const bottomNav = nav.length > 1;
 
   return (
     <LeadAlertsProvider>
+    <ActivityTracker>
     <div className="min-h-dvh md:pl-60">
       {/* Desktop sidebar */}
       <aside className="hidden md:flex fixed inset-y-0 left-0 w-60 flex-col border-r border-zinc-200 bg-white">
@@ -50,7 +54,7 @@ export default function Shell({ user, children }) {
             <Avatar name={user.name} />
             <div className="min-w-0 flex-1">
               <div className="text-sm font-medium truncate">{user.name}</div>
-              <div className="text-xs text-zinc-500 capitalize">{user.role}</div>
+              <div className="flex items-center gap-1.5 mt-0.5"><span className="text-xs text-zinc-500 capitalize">{user.role}</span><TodayTimer /></div>
             </div>
           </div>
           <LogoutButton className="btn-ghost w-full justify-start text-zinc-500" />
@@ -61,6 +65,7 @@ export default function Shell({ user, children }) {
       <header className="md:hidden sticky top-0 z-30 h-14 flex items-center justify-between px-4 bg-white/90 backdrop-blur border-b border-zinc-200">
         <Logo size={28} />
         <div className="flex items-center gap-1">
+          <TodayTimer className="mr-0.5" />
           <LeadAlertsControl compact />
           <Avatar name={user.name} small />
           <LogoutButton className="btn-ghost px-2" label="" />
@@ -71,7 +76,8 @@ export default function Shell({ user, children }) {
 
       {/* Mobile bottom nav (admin has several sections) */}
       {bottomNav && (
-        <nav className={`md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-zinc-200 grid ${nav.length === 4 ? "grid-cols-4" : "grid-cols-2"} pb-[env(safe-area-inset-bottom)]`}>
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-zinc-200 grid pb-[env(safe-area-inset-bottom)]"
+          style={{ gridTemplateColumns: `repeat(${nav.length}, minmax(0, 1fr))` }}>
           {nav.map((n) => {
             const active = path.startsWith(n.href);
             return (
@@ -83,6 +89,7 @@ export default function Shell({ user, children }) {
         </nav>
       )}
     </div>
+    </ActivityTracker>
     </LeadAlertsProvider>
   );
 }

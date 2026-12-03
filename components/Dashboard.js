@@ -6,6 +6,7 @@ import StatusBadge from "./StatusBadge";
 import { Avatar } from "./Shell";
 import { api, toast, timeAgo } from "@/lib/client";
 import { Skeleton, Spinner } from "./Feedback";
+import { fmtMinutes } from "./ActivityTracker";
 
 const RANGES = [["today", "Today"], ["7d", "7 days"], ["30d", "30 days"], ["all", "All time"]];
 
@@ -82,16 +83,16 @@ export default function Dashboard({ me }) {
             <thead className="bg-zinc-50/80 text-xs text-zinc-500">
               <tr className="text-left">
                 <th className="px-5 py-2.5 font-medium">Member</th>
-                <Th>Allocated</Th><Th>New ({rangeLabel})</Th><Th>Not called</Th><Th>Calls</Th><Th>Remarks</Th>
+                <Th>Time in CRM</Th><Th>Allocated</Th><Th>New ({rangeLabel})</Th><Th>Not called</Th><Th>Calls</Th><Th>Remarks</Th>
                 <Th>Follow-up</Th><Th>Interested</Th><Th>Converted</Th><Th>Not int.</Th><Th>Overdue</Th>
                 <th className="px-5 py-2.5 font-medium">Last active</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
               {!d ? Array.from({ length: 3 }).map((_, i) => (
-                  <tr key={i}><td colSpan={12} className="px-5 py-3.5"><div className="flex items-center gap-3"><Skeleton className="size-7 rounded-full" /><Skeleton className="h-3.5 w-32" /><Skeleton className="h-3.5 flex-1" /></div></td></tr>
+                  <tr key={i}><td colSpan={13} className="px-5 py-3.5"><div className="flex items-center gap-3"><Skeleton className="size-7 rounded-full" /><Skeleton className="h-3.5 w-32" /><Skeleton className="h-3.5 flex-1" /></div></td></tr>
                 ))
-                : d.reps.length === 0 ? <tr><td colSpan={12} className="px-5 py-8 text-center text-zinc-500">{isAdmin ? <>No active sales members yet. Approve sign-ups in <Link href="/team" className="text-brand-600">Team</Link>.</> : "Nobody reports to you yet. Ask your admin to add your team members."}</td></tr>
+                : d.reps.length === 0 ? <tr><td colSpan={13} className="px-5 py-8 text-center text-zinc-500">{isAdmin ? <>No active sales members yet. Approve sign-ups in <Link href="/team" className="text-brand-600">Team</Link>.</> : "Nobody reports to you yet. Ask your admin to add your team members."}</td></tr>
                 : d.reps.map((r) => (
                   <tr key={r.id} className="hover:bg-zinc-50/60">
                     <td className="px-5 py-3">
@@ -99,6 +100,9 @@ export default function Dashboard({ me }) {
                         <Avatar name={r.name} small />
                         <span className="font-medium group-hover:text-brand-600">{r.name}</span>
                       </Link>
+                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums whitespace-nowrap">
+                      {r.minutes ? <Link href="/time" className="font-medium text-emerald-700 hover:underline">{fmtMinutes(r.minutes)}</Link> : <span className="text-zinc-300">–</span>}
                     </td>
                     <Td strong>{r.allocated}</Td>
                     <Td>{r.allocated_in_range}</Td>
