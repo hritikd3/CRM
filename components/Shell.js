@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import Icon from "./icons";
 import LogoutButton from "./LogoutButton";
 import Logo from "./Logo";
+import { LeadAlertsProvider, LeadAlertsBanner, LeadAlertsControl } from "./LeadAlerts";
 
 export default function Shell({ user, children }) {
   const path = usePathname();
@@ -25,6 +26,7 @@ export default function Shell({ user, children }) {
   const bottomNav = nav.length > 1;
 
   return (
+    <LeadAlertsProvider>
     <div className="min-h-dvh md:pl-60">
       {/* Desktop sidebar */}
       <aside className="hidden md:flex fixed inset-y-0 left-0 w-60 flex-col border-r border-zinc-200 bg-white">
@@ -43,6 +45,7 @@ export default function Shell({ user, children }) {
           })}
         </nav>
         <div className="p-3 border-t border-zinc-100">
+          <div className="mb-1"><LeadAlertsControl /></div>
           <div className="flex items-center gap-3 px-2 py-2">
             <Avatar name={user.name} />
             <div className="min-w-0 flex-1">
@@ -58,12 +61,13 @@ export default function Shell({ user, children }) {
       <header className="md:hidden sticky top-0 z-30 h-14 flex items-center justify-between px-4 bg-white/90 backdrop-blur border-b border-zinc-200">
         <Logo size={28} />
         <div className="flex items-center gap-1">
+          <LeadAlertsControl compact />
           <Avatar name={user.name} small />
           <LogoutButton className="btn-ghost px-2" label="" />
         </div>
       </header>
 
-      <main className={`mx-auto max-w-[1400px] px-4 md:px-8 py-5 md:py-8 ${bottomNav ? "pb-24 md:pb-8" : ""}`}>{children}</main>
+      <main className={`mx-auto max-w-[1400px] px-4 md:px-8 py-5 md:py-8 ${bottomNav ? "pb-24 md:pb-8" : ""}`}><LeadAlertsBanner />{children}</main>
 
       {/* Mobile bottom nav (admin has several sections) */}
       {bottomNav && (
@@ -79,6 +83,7 @@ export default function Shell({ user, children }) {
         </nav>
       )}
     </div>
+    </LeadAlertsProvider>
   );
 }
 

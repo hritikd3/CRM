@@ -4,6 +4,7 @@ import { loadLeadFor } from "@/lib/leadAccess";
 import { assignLeads } from "@/lib/assign";
 import { STATUS_KEYS } from "@/lib/constants";
 import { scopeFor, canAssign } from "@/lib/scope";
+import { notifyAssigned } from "@/lib/push";
 
 export const GET = handler(async (_req, ctx) => {
   const user = await requireUser();
@@ -46,7 +47,9 @@ export const PATCH = handler(async (req, ctx) => {
     } else {
       const ok = await sql`select 1 from users where id = ${to} and status = 'active'`;
       if (!ok.length) throw new HttpError(400, "That team member is not active");
-      await assignLeads({ leadIds: [lead.id], userIds: [to], actorId: user.id });
+      const alerts = [];
+      await assignLeads({ leadIds: [lead.id], userIds: [to], actorId: user.id, collect: alerts });
+      await notifyAssigned(alerts, { actorId: user.id });
     }
   }
 

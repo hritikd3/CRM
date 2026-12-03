@@ -1,6 +1,7 @@
 import { sql, ensureSchema } from "@/lib/db";
 import { requireUser, handler, HttpError } from "@/lib/auth";
 import { assignLeads, sheetTargetIds, activeSalesIds } from "@/lib/assign";
+import { notifyAssigned } from "@/lib/push";
 
 /** Admin: give this sheet's waiting (unassigned) leads to its people, or to the whole team if it has none. */
 export const POST = handler(async (_req, ctx) => {
@@ -14,6 +15,8 @@ export const POST = handler(async (_req, ctx) => {
   const leadIds = (await sql`select id from leads where sheet_id = ${sheet.id} and assigned_to is null
     order by lead_created_at asc nulls last, id`).map((r) => r.id);
   if (!leadIds.length) return Response.json({ assigned: 0 });
-  const assigned = await assignLeads({ leadIds, userIds, actorId: admin.id, roundRobin: true, rrKey: `rr_sheet_${sheet.id}` });
+  const alerts = [];
+  const assigned = await assignLeads({ leadIds, userIds, actorId: admin.id, roundRobin: true, rrKey: `rr_sheet_${sheet.id}`, collect: alerts });
+  await notifyAssigned(alerts, { actorId: admin.id });
   return Response.json({ assigned });
 });

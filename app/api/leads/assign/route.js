@@ -2,6 +2,7 @@ import { sql, ensureSchema } from "@/lib/db";
 import { requireUser, handler, HttpError } from "@/lib/auth";
 import { assignLeads, activeSalesIds } from "@/lib/assign";
 import { scopeFor, canAssign } from "@/lib/scope";
+import { notifyAssigned } from "@/lib/push";
 
 /**
  * Admin only.
@@ -35,6 +36,8 @@ export const POST = handler(async (req) => {
   }
   if (!leadIds.length) return Response.json({ assigned: 0 });
 
-  const assigned = await assignLeads({ leadIds, userIds, actorId: admin.id, roundRobin: userIds.length > 1 });
+  const alerts = [];
+  const assigned = await assignLeads({ leadIds, userIds, actorId: admin.id, roundRobin: userIds.length > 1, collect: alerts });
+  await notifyAssigned(alerts, { actorId: admin.id });
   return Response.json({ assigned, total: leadIds.length });
 });
