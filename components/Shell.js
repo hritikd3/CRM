@@ -15,6 +15,7 @@ export default function Shell({ user, children }) {
     ? [
         { href: "/dashboard", label: "Dashboard", icon: "chart" },
         { href: "/leads", label: "Leads", icon: "inbox" },
+        { href: "/meetings", label: "Meetings", icon: "calendar" },
         { href: "/time", label: "Time", icon: "clock" },
         { href: "/team", label: "Team", icon: "users" },
         { href: "/settings", label: "Settings", icon: "cog" },
@@ -23,9 +24,13 @@ export default function Shell({ user, children }) {
     ? [
         { href: "/dashboard", label: "My team", icon: "chart" },
         { href: "/leads", label: "Leads", icon: "inbox" },
+        { href: "/meetings", label: "Meetings", icon: "calendar" },
         { href: "/time", label: "Time", icon: "clock" },
       ]
-    : [{ href: "/leads", label: "My leads", icon: "inbox" }];
+    : [
+        { href: "/leads", label: "My leads", icon: "inbox" },
+        { href: "/meetings", label: "Meetings", icon: "calendar" },
+      ];
   const bottomNav = nav.length > 1;
 
   return (

@@ -84,6 +84,33 @@ The app already syncs whenever someone has it open. To also pull leads 24/7, so 
 
 ---
 
+## Expert calls (Meetings page)
+
+Reps open **Meetings**, pick a free slot (for example 3:00 pm), type the client's name and WhatsApp number, and press **Book & create Meet link**. The CRM:
+
+- blocks that slot for everyone else (two reps can never book the same time, even at the same second),
+- creates a **new Google Meet room for that one call**, set to **Open**, so the client joins straight away without anyone tapping "Admit",
+- puts the call on the expert's Google Calendar with a 10-minute reminder and invites the rep who booked it,
+- opens WhatsApp with the booking message (date, time, link) ready to send to the client.
+
+Slots the expert has blocked in their own Google Calendar (lunch, other meetings) show as "Expert busy". If the lead was opened from the CRM, the booking shows in the lead's timeline. Hours, call length, breaks and the message are in **Settings → Expert calls**.
+
+### One-time Google setup (about 10 minutes, free)
+
+1. Go to [console.cloud.google.com](https://console.cloud.google.com), create a project (e.g. "Lead Manager").
+2. **APIs & Services → Library**: enable **Google Meet REST API** and **Google Calendar API**.
+3. **Google Auth Platform** (OAuth consent screen): App name "The Lead Manager", user type **External**, your email as support/contact.
+   Under **Data access** add the scopes `.../auth/meetings.space.created`, `.../auth/calendar.events` and `.../auth/calendar.freebusy`.
+4. **Audience**: press **Publish app** (status "In production"). In "Testing" mode Google expires the connection every 7 days.
+   You don't need Google's verification for this: only the expert connects, and they'll see an "unverified app" screen once (Advanced → Continue).
+5. **Clients → Create client → Web application**. Authorised redirect URIs:
+   - `https://YOUR-DOMAIN/api/google/callback`
+   - `http://localhost:3000/api/google/callback` (for local testing)
+6. Copy the Client ID and Client secret into Vercel → Settings → Environment Variables as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (and into `.env.local` for local), then redeploy.
+7. Log in to the CRM as admin, open **Settings → Expert calls → Connect Google**, and sign in with **the expert's** Google account. Allow all the permissions.
+
+Notes: on a free Gmail account, Meet calls with 3 or more people (expert + rep + client) end after 60 minutes, so keep calls at 30-45 minutes. If Google ever refuses to create an open room, the CRM falls back to a normal Calendar Meet link and says so on the booking ("the expert may need to tap Admit").
+
 ## Run locally
 ```bash
 npm install

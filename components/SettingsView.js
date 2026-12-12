@@ -5,6 +5,7 @@ import { Avatar } from "./Shell";
 import { BusyButton, Skeleton, Spinner } from "./Feedback";
 import { api, toast, fmtDate, timeAgo } from "@/lib/client";
 import WhatsAppTemplates from "./WhatsAppTemplates";
+import MeetingSettings from "./MeetingSettings";
 
 const MODES = [
   { key: "manager", label: "A manager's team", hint: "New leads go to everyone who reports to that manager, one after another. Team changes on the Team page apply automatically." },
@@ -97,6 +98,8 @@ export default function SettingsView({ me }) {
       </p>
 
       <WhatsAppTemplates me={me} />
+
+      <MeetingSettings me={me} />
     </div>
   );
 }
